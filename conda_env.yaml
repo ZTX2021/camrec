@@ -1,0 +1,16 @@
+name: camrec
+channels:
+  - defaults
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+    - pyrealsense2
+    - opencv-python
+    - pyzmq
+    - pyyaml
+    - "imageio[ffmpeg]"
+    - flask
+    - numpy
+    - pytest

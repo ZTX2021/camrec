@@ -1,0 +1,36 @@
+# bimanual machine camera profile
+# Run `python scripts/list_cameras.py` to find serial numbers and USB paths,
+# then fill in the values below.
+
+output_fps: 15
+record_mode: continuous          # separate | continuous
+inter_episode_gap_sec: 0.3      # gap between episodes in continuous mode
+
+preview:
+  port: 8090
+
+ipc:
+  port: 9001
+
+cameras:
+  - name: side_view
+    model: realsense_d435
+    serial: "028522071213"
+    width: 1920
+    height: 1080
+    fps: 15
+    rotate: 0
+    exposure: auto
+    white_balance: auto
+
+  - name: top_view
+    model: webcam_emeet_c960
+    usb_path: "/dev/v4l/by-id/usb-EMEET_HD_Webcam_eMeet_C960_A231201000309131-video-index0"
+    width: 1920
+    height: 1080
+    fps: 15
+    rotate: 0
+    contrast: 128
+    brightness: 128
+    exposure_absolute: 100
+    white_balance_auto: true

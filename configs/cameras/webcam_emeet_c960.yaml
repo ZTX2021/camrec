@@ -1,0 +1,27 @@
+type: uvc_webcam
+class_path: camrec.cameras.webcam.UVCWebcam
+supported_resolutions:
+  - [640, 480]
+  - [1280, 720]
+  - [1920, 1080]
+supported_fps: [15, 30]
+controls:
+  brightness:
+    min: 0
+    max: 255
+  contrast:
+    min: 0
+    max: 255
+  saturation:
+    min: 0
+    max: 255
+  exposure_absolute:
+    min: 1
+    max: 5000
+    note: "Only effective when white_balance_auto=false"
+  white_balance_auto:
+    type: bool
+  white_balance_temperature:
+    min: 2800
+    max: 6500
+    note: "Only effective when white_balance_auto=false"

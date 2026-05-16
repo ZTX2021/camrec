@@ -1,0 +1,25 @@
+type: realsense
+class_path: camrec.cameras.realsense.RealsenseCamera
+
+# USB requirement: must be connected via USB 3.x (blue port + USB 3.x cable).
+# On USB 2.x, 1920x1080 is limited to 8fps and 1280x720 maxes at 15fps.
+# Verify with: python -c "import pyrealsense2 as rs; d=rs.context().devices[0]; print(d.get_info(rs.camera_info.usb_type_descriptor))"
+# Should print "3.2" (or 3.0/3.1). If it prints "2.1", switch the cable/port.
+
+supported_resolutions:
+  - [424, 240]    # up to 60fps
+  - [640, 480]    # up to 30fps
+  - [1280, 720]   # up to 15fps (USB 3.x required)
+  - [1920, 1080]  # up to 30fps (USB 3.x required)
+supported_fps: [6, 15, 30, 60, 90]
+controls:
+  exposure:
+    min: 1
+    max: 10000
+    note: "use 'auto' for auto-exposure, or integer value"
+  gain:
+    min: 16
+    max: 248
+  white_balance:
+    note: "use 'auto' for auto-WB, or integer (e.g. 4600 for neutral indoor)"
+    manual_range: [2800, 6500]

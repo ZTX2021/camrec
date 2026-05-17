@@ -38,6 +38,7 @@ class Session:
     ):
         self._captures = captures
         self._writers_by_name = {w.name: w for w in writers}
+        self._task = task
         self._record_mode = record_mode
         self._output_fps = output_fps
         self._inter_episode_gap_sec = inter_episode_gap_sec
@@ -152,6 +153,7 @@ class Session:
             cam_done[name] = threading.Event()
         return EpisodeContext(
             idx=idx,
+            task=self._task,
             cam_out_paths=cam_out_paths,
             cam_buffers=cam_buffers,
             cam_done=cam_done,

@@ -3,7 +3,7 @@
 # then fill in the values below.
 
 output_fps: 15
-record_mode: continuous          # separate | continuous
+record_mode: separate        # separate | continuous
 inter_episode_gap_sec: 0.3      # gap between episodes in continuous mode
 
 preview:

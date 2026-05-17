@@ -26,7 +26,7 @@ class Mp4Writer:
             format="FFMPEG",
             codec="libx264",
             macro_block_size=1,                  # allow arbitrary (H, W), not just multiples of 16
-            output_params=["-movflags", "+faststart", "-crf", "18"],
+            output_params=["-movflags", "+faststart", "-crf", "23"],
         )
 
     def append(self, bgr: np.ndarray) -> None:

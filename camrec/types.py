@@ -36,6 +36,7 @@ class EpisodeContext:
     inside the Events and deques they point to.
     """
     idx: int
+    task: str
     cam_out_paths: dict[str, Path]
     cam_buffers: dict[str, deque]
     cam_done: dict[str, threading.Event]

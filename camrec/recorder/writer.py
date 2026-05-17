@@ -13,11 +13,33 @@ import queue
 import threading
 import time
 
+import cv2
+import numpy as np
+
 from camrec.cameras.base import CameraBase
 from camrec.encoder import Mp4Writer
 from camrec.types import EpisodeContext
 
 _SHUTDOWN = object()   # sentinel posted by shutdown()
+
+# Overlay style: two-line label in top-left, white text with black outline so
+# it is legible on bright or dark backgrounds.
+_OVERLAY_FONT = cv2.FONT_HERSHEY_SIMPLEX
+_OVERLAY_SCALE = 0.8
+_OVERLAY_LINE_HEIGHT = 30
+_OVERLAY_ORIGIN = (10, 30)
+
+
+def _draw_overlay(bgr: np.ndarray, task: str, idx: int) -> None:
+    """Draw <task>\\n ep<NNN> in top-left. Mutates bgr in place."""
+    lines = [task, f"ep{idx:03d}"]
+    x, y0 = _OVERLAY_ORIGIN
+    for i, text in enumerate(lines):
+        org = (x, y0 + i * _OVERLAY_LINE_HEIGHT)
+        cv2.putText(bgr, text, org, _OVERLAY_FONT, _OVERLAY_SCALE,
+                    (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(bgr, text, org, _OVERLAY_FONT, _OVERLAY_SCALE,
+                    (255, 255, 255), 1, cv2.LINE_AA)
 
 
 class WriterThread:
@@ -79,7 +101,11 @@ class WriterThread:
                         break
                     time.sleep(0.005)
                     continue
-                writer.append(frame.data)
+                # Copy before annotating — frame.data may also be referenced
+                # by capture (latest_frame snapshot) and other consumers.
+                bgr = frame.data.copy()
+                _draw_overlay(bgr, ctx.task, ctx.idx)
+                writer.append(bgr)
                 ts_file.write(f"{frame.t:.9f}\n")
         finally:
             writer.close()

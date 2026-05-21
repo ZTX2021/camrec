@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from camrec.recorder.capture import CaptureThread
 
 
-def make_app(captures: "list[CaptureThread]") -> Flask:
+def make_app(captures: "list[CaptureThread]", fps: float = 5.0, width: int = 640, quality: int = 70) -> Flask:
     cam_map = {cap.name: cap for cap in captures}
     app = Flask(__name__)
 
@@ -26,7 +26,7 @@ def make_app(captures: "list[CaptureThread]") -> Flask:
         if cam_name not in cam_map:
             return f"Unknown camera: {cam_name}", 404
         return Response(
-            _generate(cam_map[cam_name]),
+            _generate(cam_map[cam_name], fps, width, quality),
             mimetype="multipart/x-mixed-replace; boundary=frame",
         )
 
@@ -47,16 +47,23 @@ def make_app(captures: "list[CaptureThread]") -> Flask:
     return app
 
 
-def _generate(capture: "CaptureThread"):
+def _generate(capture: "CaptureThread", fps: float = 5.0, width: int = 640, quality: int = 70):
     import time
+    interval = 1.0 / max(fps, 0.1)
     while True:
+        t0 = time.monotonic()
         frame = capture.get_latest()
         if frame is None:
-            time.sleep(0.033)
+            time.sleep(interval)
             continue
-        ok, buf = cv2.imencode(".jpg", frame.data,
-                               [cv2.IMWRITE_JPEG_QUALITY, 70])
+        img = frame.data
+        h, w = img.shape[:2]
+        if w != width:
+            scale = width / w
+            img = cv2.resize(img, (width, int(h * scale)), interpolation=cv2.INTER_AREA)
+        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
         if not ok:
+            time.sleep(interval)
             continue
         yield (
             b"--frame\r\n"
@@ -64,11 +71,15 @@ def _generate(capture: "CaptureThread"):
             + buf.tobytes()
             + b"\r\n"
         )
+        elapsed = time.monotonic() - t0
+        remaining = interval - elapsed
+        if remaining > 0:
+            time.sleep(remaining)
 
 
-def start_server(captures: "list[CaptureThread]", port: int) -> threading.Thread:
+def start_server(captures: "list[CaptureThread]", port: int, fps: float = 5.0, width: int = 640, quality: int = 70) -> threading.Thread:
     """Start Flask MJPEG server in a daemon thread. Returns thread."""
-    app = make_app(captures)
+    app = make_app(captures, fps, width, quality)
 
     def _run():
         import logging

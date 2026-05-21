@@ -20,6 +20,12 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="Task name (required in record mode; prompted if absent)")
     p.add_argument("--storage", default=None,
                    help="Root directory for recordings (required in record mode)")
+    p.add_argument("--preview-fps", type=float, default=5.0,
+                   help="MJPEG preview frame rate (default 5). Lower values reduce SSH bandwidth.")
+    p.add_argument("--preview-width", type=int, default=640,
+                   help="MJPEG preview width in pixels (default 640). Height scaled proportionally.")
+    p.add_argument("--preview-quality", type=int, default=70,
+                   help="MJPEG preview JPEG quality 1-95 (default 70).")
     return p
 
 
@@ -49,7 +55,8 @@ def main() -> None:
 
     # ---- Start Flask MJPEG preview ----
     preview_port = cfg.get("preview", {}).get("port", 8090)
-    start_server(captures, preview_port)
+    start_server(captures, preview_port, fps=args.preview_fps,
+                 width=args.preview_width, quality=args.preview_quality)
 
     if args.mode == "preview":
         print(f"[camrec] Preview-only mode. Open http://localhost:{preview_port}/")

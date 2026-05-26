@@ -62,17 +62,45 @@ class Session:
     def state(self) -> SessionState:
         return self._state
 
+    @property
+    def next_idx(self) -> int:
+        """Peek at the episode index that the next start() will allocate (does not increment)."""
+        return self._next_idx
+
     # ----- IPC-thread API -------------------------------------------------
 
-    def start(self, hint_idx: int | None = None) -> int:
+    def claim_idx(self) -> int:
+        """Claim the current next_idx for a snapshot and advance the counter.
+
+        Called when a snapshot is saved without (yet) starting a recording.
+        Keeps camrec's counter in sync with the client's local ep_counter so
+        that next_idx() always returns the true next available episode number.
+        """
+        with self._state_lock:
+            idx = self._next_idx
+            self._next_idx += 1
+        return idx
+
+    def start(self, hint_idx: int | None = None, exact_idx: int | None = None) -> int:
         with self._state_lock:
             if self._state == SessionState.RECORDING:
                 raise RuntimeError("Already recording")
 
-            if hint_idx is not None and hint_idx > self._next_idx:
+            if exact_idx is not None:
+                # Pin to the exact episode number. If _next_idx is already past
+                # exact_idx (e.g. claim_idx() already ran for this snapshot), keep
+                # it; otherwise advance it past exact_idx so the next start() / claim
+                # gets a fresh number.
+                idx = exact_idx
+                if exact_idx >= self._next_idx:
+                    self._next_idx = exact_idx + 1
+            elif hint_idx is not None and hint_idx > self._next_idx:
                 self._next_idx = hint_idx
-            idx = self._next_idx
-            self._next_idx += 1
+                idx = self._next_idx
+                self._next_idx += 1
+            else:
+                idx = self._next_idx
+                self._next_idx += 1
 
             ctx = self._build_context(idx)
 
@@ -138,6 +166,33 @@ class Session:
         self._pending.clear()
         self._pool.shutdown(wait=False)
         print("[session] shutdown complete")
+
+    def save_snapshot(self, viser_jpg: bytes, episode_idx: int) -> None:
+        """Assemble side_view + viser screenshot and save to snapshots/snapshot_NNN.jpg."""
+        from camrec.recorder.snapshot import assemble_snapshot
+
+        side_cap = next((c for c in self._captures if c.name == "side_view"), None)
+        top_cap  = next((c for c in self._captures if c.name == "top_view"), None)
+
+        if side_cap is None or top_cap is None:
+            print("[session] WARNING: snapshot requires cameras named 'side_view' and 'top_view'")
+            return
+
+        frame = side_cap.get_latest()
+        if frame is None:
+            print("[session] WARNING: no frame available from side_view — snapshot skipped")
+            return
+
+        out_path = self.task_dir / "snapshots" / f"snapshot_{episode_idx:03d}.jpg"
+        assemble_snapshot(
+            viser_jpg=viser_jpg,
+            side_bgr=frame.data,
+            target_w=top_cap.camera.width,
+            target_h=top_cap.camera.height,
+            task=self._task,
+            episode_idx=episode_idx,
+            out_path=out_path,
+        )
 
     # ----- internals ------------------------------------------------------
 

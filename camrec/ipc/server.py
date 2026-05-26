@@ -59,8 +59,13 @@ class IPCServer:
         params = req.get("params", {})
 
         if cmd == "START":
-            hint = params.get("hint_idx")
-            idx = self._session.start(hint_idx=hint)
+            hint  = params.get("hint_idx")
+            exact = params.get("exact_idx")
+            idx = self._session.start(hint_idx=hint, exact_idx=exact)
+            return {"episode_idx": idx}
+
+        elif cmd == "CLAIM_IDX":
+            idx = self._session.claim_idx()
             return {"episode_idx": idx}
 
         elif cmd == "STOP":
@@ -72,6 +77,15 @@ class IPCServer:
 
         elif cmd == "SHUTDOWN":
             self.shutdown_requested.set()
+            return {}
+
+        elif cmd == "NEXT_IDX":
+            return {"episode_idx": self._session.next_idx}
+
+        elif cmd == "SNAPSHOT":
+            episode_idx = params.get("episode_idx")
+            viser_jpg   = params.get("viser_jpg", b"")
+            self._session.save_snapshot(viser_jpg, episode_idx)
             return {}
 
         else:

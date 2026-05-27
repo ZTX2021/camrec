@@ -35,6 +35,8 @@ class Session:
         record_mode: str,                  # "separate" | "continuous"
         output_fps: int,
         inter_episode_gap_sec: float = 0.3,
+        task_dir_override: Path | None = None,
+        start_idx: int = 1,
     ):
         self._captures = captures
         self._writers_by_name = {w.name: w for w in writers}
@@ -43,13 +45,17 @@ class Session:
         self._output_fps = output_fps
         self._inter_episode_gap_sec = inter_episode_gap_sec
 
-        ts = datetime.now().strftime("%Y%m%d-%H%M%S")
-        self.task_dir = Path(storage_root) / f"{task}_{ts}"
-        self.task_dir.mkdir(parents=True, exist_ok=True)
+        if task_dir_override is not None:
+            self.task_dir = Path(task_dir_override)
+            self.task_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+            self.task_dir = Path(storage_root) / f"{task}_{ts}"
+            self.task_dir.mkdir(parents=True, exist_ok=True)
 
         self._state_lock = threading.Lock()
         self._state = SessionState.IDLE
-        self._next_idx = 1
+        self._next_idx = start_idx
         self._current_ctx: EpisodeContext | None = None
 
         self._pool = concurrent.futures.ThreadPoolExecutor(
